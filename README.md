@@ -13,28 +13,28 @@ A production-grade Kustomize project for deploying microservices (API, Worker, F
 
 ```mermaid
 flowchart LR
-    Dev["Developer"] -->|git push| GH["GitHub Repository"]
+    Dev["Developer"] -->|git push| GH["GitHub Repo"]
     GH -->|watches| ArgoCD["ArgoCD"]
 
     subgraph Kustomize["Kustomize Build"]
-        Base["base/"] --> DevOvl["overlays/dev"]
+        Base["base"] --> DevOvl["overlays/dev"]
         Base --> TestOvl["overlays/test"]
         Base --> ProdOvl["overlays/prod"]
     end
 
     GH --> Kustomize
 
-    ArgoCD -->|auto-sync| DevCluster["DEV\n(app-dev namespace)"]
-    ArgoCD -->|auto-sync| TestCluster["TEST\n(app-test namespace)"]
-    ArgoCD -->|manual approval| ProdCluster["PROD\n(app-prod namespace)"]
+    ArgoCD -->|auto-sync| DevNS["DEV - app-dev"]
+    ArgoCD -->|auto-sync| TestNS["TEST - app-test"]
+    ArgoCD -->|manual| ProdNS["PROD - app-prod"]
 
-    DevCluster -->|promote| TestCluster
-    TestCluster -->|promote| ProdCluster
+    DevNS -->|promote| TestNS
+    TestNS -->|promote| ProdNS
 
     subgraph EKS["Amazon EKS Cluster"]
-        DevCluster
-        TestCluster
-        ProdCluster
+        DevNS
+        TestNS
+        ProdNS
     end
 ```
 
@@ -44,10 +44,10 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    Client["Client"] --> Ingress["Ingress Controller\n(NGINX)"]
+    Client["Client"] --> Ingress["Ingress Controller"]
 
-    Ingress -->|"/* path"| Frontend["Frontend\n:3000"]
-    Ingress -->|"/api/* path"| API["API\n:8080"]
+    Ingress -->|"/*"| Frontend["Frontend :3000"]
+    Ingress -->|"/api/*"| API["API :8080"]
 
     Frontend -->|HTTP| API
 
@@ -55,10 +55,10 @@ flowchart TB
     API -->|cache| Redis["ElastiCache Redis"]
     API -->|publishes| SQS["SQS Queue"]
 
-    SQS -->|pulls messages| Worker["Worker\n:9090 metrics"]
+    SQS -->|pulls| Worker["Worker :9090"]
     Worker -->|reads/writes| RDS
 
-    subgraph External Services
+    subgraph AWS["External Services"]
         RDS
         Redis
         SQS
