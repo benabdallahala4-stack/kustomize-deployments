@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  DATABASE_HOST: "postgres.database-test.svc.cluster.local"
+  REDIS_HOST: "redis.cache-test.svc.cluster.local"
+  SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/000000000000/app-test-queue"
+  LOG_LEVEL: "info"
+  APP_ENV: "test"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-config
+data:
+  SQS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/000000000000/app-test-queue"
+  REDIS_HOST: "redis.cache-test.svc.cluster.local"
+  DATABASE_HOST: "postgres.database-test.svc.cluster.local"
+  LOG_LEVEL: "info"
+  WORKER_CONCURRENCY: "5"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+data:
+  API_URL: "http://api.app-test.svc.cluster.local"
+  APP_ENV: "test"
+  LOG_LEVEL: "info"

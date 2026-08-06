@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: microservices
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: microservices-platform
+    app.kubernetes.io/managed-by: argocd
+  annotations:
+    argocd.argoproj.io/description: "Microservices platform project managing api, worker, and frontend services across dev, test, and prod environments"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Microservices Platform - Multi-environment deployment project
+
+  sourceRepos:
+    - https://github.com/benabdallahala4-stack/kustomize-deployments.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: app-dev
+    - server: https://kubernetes.default.svc
+      namespace: app-test
+    - server: https://kubernetes.default.svc
+      namespace: app-prod
+
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+
+  roles:
+    - name: dev-deployer
+      description: Role for deploying to dev environment
+      policies:
+        - p, proj:microservices:dev-deployer, applications, sync, microservices/*, allow
+        - p, proj:microservices:dev-deployer, applications, get, microservices/*, allow
+    - name: prod-deployer
+      description: Role for deploying to production environment
+      policies:
+        - p, proj:microservices:prod-deployer, applications, sync, microservices/*, allow
+        - p, proj:microservices:prod-deployer, applications, get, microservices/*, allow
+        - p, proj:microservices:prod-deployer, applications, override, microservices/*, deny
+
+  orphanedResources:
+    warn: true

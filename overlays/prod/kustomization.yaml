@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: app-prod
+
+namePrefix: prod-
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/monitoring
+  - ../../components/network-policies
+  - ../../components/resource-quotas
+
+patches:
+  - path: namespace-patch.yaml
+  - path: api-patch.yaml
+  - path: worker-patch.yaml
+  - path: frontend-patch.yaml
+  - path: configmap-patch.yaml
+  - path: replica-patch.yaml
+
+images:
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/api
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/api
+    newTag: stable
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/worker
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/worker
+    newTag: stable
+  - name: 000000000000.dkr.ecr.us-east-1.amazonaws.com/frontend
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/frontend
+    newTag: stable
+
+commonLabels:
+  app.kubernetes.io/instance: prod

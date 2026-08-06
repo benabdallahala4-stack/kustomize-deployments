@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: microservices-prod
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: microservices-platform
+    app.kubernetes.io/managed-by: argocd
+    environment: production
+  annotations:
+    argocd.argoproj.io/description: "Production environment for microservices platform"
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: microservices-prod
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: microservices-prod-alerts
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: microservices
+
+  source:
+    repoURL: https://github.com/benabdallahala4-stack/kustomize-deployments.git
+    targetRevision: HEAD
+    path: overlays/prod
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: app-prod
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - ApplyOutOfSyncOnly=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+
+  info:
+    - name: Owner
+      value: "Alaeddine Ben Abdallah"
+    - name: Environment
+      value: production
+    - name: Sync Policy
+      value: manual

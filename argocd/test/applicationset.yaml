@@ -1,0 +1,80 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: microservices-test-set
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: microservices-platform
+    app.kubernetes.io/managed-by: argocd
+    environment: test
+spec:
+  generators:
+    - list:
+        elements:
+          - service: api
+            component: backend
+            port: "8080"
+          - service: worker
+            component: background
+            port: "9090"
+          - service: frontend
+            component: ui
+            port: "3000"
+
+  template:
+    metadata:
+      name: "test-{{service}}"
+      namespace: argocd
+      labels:
+        app.kubernetes.io/name: "{{service}}"
+        app.kubernetes.io/component: "{{component}}"
+        app.kubernetes.io/part-of: microservices-platform
+        app.kubernetes.io/managed-by: argocd
+        environment: test
+      annotations:
+        argocd.argoproj.io/description: "Test environment - {{service}} service"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: microservices
+
+      source:
+        repoURL: https://github.com/benabdallahala4-stack/kustomize-deployments.git
+        targetRevision: HEAD
+        path: overlays/test
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: app-test
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+          allowEmpty: false
+        syncOptions:
+          - CreateNamespace=true
+          - PrunePropagationPolicy=foreground
+          - PruneLast=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/replicas
+
+      info:
+        - name: Owner
+          value: "Alaeddine Ben Abdallah"
+        - name: Service
+          value: "{{service}}"
+        - name: Environment
+          value: test
